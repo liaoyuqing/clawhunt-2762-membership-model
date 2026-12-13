@@ -1,0 +1,17 @@
+# environment facts (after upgrade)
+# command: python.exe scripts/env_report.py
+python=3.11.9
+platform=win32
+sqlalchemy=2.0.36
+alembic=1.14.0
+psycopg=3.2.3
+dsn=postgresql+psycopg://***@***/***
+server_version=16.16
+server_version_num=160016
+database=clawhunt_2762_verify
+user=postgres
+extension_btree_gist=1.7
+extension_vector=absent
+btree_gist_available=1
+# EXIT: 0
+

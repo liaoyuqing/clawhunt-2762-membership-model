@@ -1,0 +1,49 @@
+# schema dump after upgrade
+# command: python.exe scripts/inspect_schema.py
+alembic_version=0002_crm_membership
+
+[columns crm_membership]
+  id | uuid | nullable=NO | default=gen_random_uuid()
+  org_id | uuid | nullable=NO | default=None
+  site_id | uuid | nullable=YES | default=None
+  created_at | timestamp with time zone | nullable=NO | default=now()
+  created_by | uuid | nullable=YES | default=None
+  updated_at | timestamp with time zone | nullable=NO | default=now()
+  deleted_at | timestamp with time zone | nullable=YES | default=None
+  company_id | uuid | nullable=NO | default=None
+  tier | character varying | nullable=NO | default=None
+  start_date | date | nullable=NO | default=None
+  end_date | date | nullable=NO | default=None
+  status | character varying | nullable=NO | default='pending'::character varying
+  seat_count | integer | nullable=NO | default=0
+  annual_fee_fen | bigint | nullable=NO | default=0
+  contract_id | uuid | nullable=YES | default=None
+  renewal_of_id | uuid | nullable=YES | default=None
+  terminated_at | timestamp with time zone | nullable=YES | default=None
+  terminate_reason | character varying | nullable=YES | default=None
+  merged_into_id | uuid | nullable=YES | default=None
+
+[constraints crm_membership]
+  ck_crm_membership_annual_fee_fen_nonneg [c] CHECK ((annual_fee_fen >= 0))
+  ck_crm_membership_date_order [c] CHECK ((end_date >= start_date))
+  ck_crm_membership_seat_count_nonneg [c] CHECK ((seat_count >= 0))
+  ck_crm_membership_status [c] CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'active'::character varying, 'expiring'::character varying, 'expired'::character varying, 'suspended'::character varying, 'terminated'::character varying])::text[])))
+  ck_crm_membership_tier [c] CHECK (((tier)::text = ANY ((ARRAY['flex'::character varying, 'standard'::character varying, 'premium'::character varying, 'strategic'::character varying])::text[])))
+  crm_membership_pkey [p] PRIMARY KEY (id)
+  ex_crm_membership_company_period [x] EXCLUDE USING gist (company_id WITH =, daterange(start_date, end_date, '[]'::text) WITH &&) WHERE (((deleted_at IS NULL) AND ((status)::text <> 'terminated'::text)))
+  fk_crm_membership_company [f] FOREIGN KEY (company_id) REFERENCES crm_company(id) ON DELETE RESTRICT
+  fk_crm_membership_merged_into [f] FOREIGN KEY (merged_into_id) REFERENCES crm_membership(id) ON DELETE SET NULL
+  fk_crm_membership_renewal_of [f] FOREIGN KEY (renewal_of_id) REFERENCES crm_membership(id) ON DELETE SET NULL
+
+[indexes crm_membership]
+  crm_membership_pkey :: CREATE UNIQUE INDEX crm_membership_pkey ON public.crm_membership USING btree (id)
+  ex_crm_membership_company_period :: CREATE INDEX ex_crm_membership_company_period ON public.crm_membership USING gist (company_id, daterange(start_date, end_date, '[]'::text)) WHERE ((deleted_at IS NULL) AND ((status)::text <> 'terminated'::text))
+  ix_crm_membership_org_company :: CREATE INDEX ix_crm_membership_org_company ON public.crm_membership USING btree (org_id, company_id)
+  ix_crm_membership_org_end_date :: CREATE INDEX ix_crm_membership_org_end_date ON public.crm_membership USING btree (org_id, end_date)
+  ix_crm_membership_org_site_status :: CREATE INDEX ix_crm_membership_org_site_status ON public.crm_membership USING btree (org_id, site_id, status)
+
+[extensions]
+  btree_gist 1.7
+  plpgsql 1.0
+# EXIT: 0
+
